@@ -28,7 +28,10 @@ logger.info("[AsyncStorage] Config used: {}", ext.AsyncStorageConfig)
 
 if (useNextStorage) {
     apply plugin: 'com.google.devtools.ksp'
-    apply plugin: 'kotlin-android'
+    // AGP 9+ with built-in Kotlin (android.builtInKotlin=true) already provides Kotlin support
+    if (project.extensions.findByName('kotlin') == null) {
+        apply plugin: 'kotlin-android'
+    }
     apply from: './testresults.gradle'
 }
 
@@ -77,10 +80,14 @@ android {
         }
     }
 
+    // Next storage sources live outside of src/main, so they are only compiled when Next storage
+    // is enabled: AGP's built-in Kotlin (AGP 9+) compiles every .kt file in src/main/java, even
+    // without the kotlin-android plugin applied.
     sourceSets.main {
         java {
             if (useNextStorage) {
                 srcDirs += 'src/kotlinPackage/java'
+                srcDirs += 'src/next/java'
             } else {
                 srcDirs += 'src/javaPackage/java'
             }
@@ -89,6 +96,16 @@ android {
                 srcDirs += 'src/oldarch/java'
             }
         }
+
+        // Built-in Kotlin only compiles .kt files from Kotlin source directories
+        if (useNextStorage) {
+            kotlin.srcDirs += ['src/kotlinPackage/java', 'src/next/java']
+        }
+    }
+
+    if (useNextStorage) {
+        sourceSets.test.java.srcDirs += 'src/testNext/java'
+        sourceSets.test.kotlin.srcDirs += 'src/testNext/java'
     }
 }
 
